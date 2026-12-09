@@ -1,0 +1,37 @@
+name: Build Android APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Accept SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build debug APK
+        run: |
+          for i in 1 2 3; do gradle assembleDebug --no-daemon && exit 0; echo "Attempt $i failed, retrying in 30s"; sleep 30; done; exit 1
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk ShatteredSky4in1.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShatteredSky4in1.apk
+          path: ShatteredSky4in1.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Shattered Sky 4 in 1 (build ${{ github.run_number }})
+          body: Download ShatteredSky4in1.apk below and open it on your Android phone to install.
+          files: ShatteredSky4in1.apk
+          make_latest: true
